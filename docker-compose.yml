@@ -1,0 +1,138 @@
+version: "3.9"
+
+services:
+  # ── Databases ──────────────────────────────────────────
+  postgres:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_DB: hypermarket
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hypermarket"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-net
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongodata:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-net
+
+  # ── ML: Embedding Service ─────────────────────────────
+  embedding:
+    build:
+      context: ./backend/ml-services
+      dockerfile: Dockerfile
+    volumes:
+      - ./models/bge-m3:/app/models/bge-m3:ro
+    ports:
+      - "8001:8001"
+    environment:
+      EMBEDDING_MODEL_DIR: /app/models/bge-m3
+    networks:
+      - app-net
+
+  # ── Backend API ────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5001"
+    environment:
+      PORT: "5001"
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-local_dev_jwt_secret_change_me_0a1b2c3d4e5f6g7h8i9j}
+      JWT_EXPIRES_IN: 7d
+      # PostgreSQL — use container hostname
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: hypermarket
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      # MongoDB — use container hostname
+      MONGO_URI: mongodb://mongo:27017/hypermarket
+      # OpenAI
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      # Embedding service — use container hostname
+      EMBEDDING_ENABLED: "true"
+      EMBEDDING_PROVIDER: BAAI
+      EMBEDDING_MODEL: BAAI/bge-m3
+      EMBEDDING_SERVICE_URL: http://embedding:8001
+      # Tag extraction — disabled
+      TAG_EXTRACTION_ENABLED: "false"
+      RANK_ENABLE_AI_TAG_ENRICHMENT: "false"
+      # Collaborative filtering
+      RANK_ENABLE_COLLABORATIVE: "true"
+      # CORS — frontend proxies via nginx, but also allow direct access
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+    networks:
+      - app-net
+
+  # ── Frontend (nginx) ──────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - app-net
+
+  # ── Database Seed (run manually with --profile seed) ──
+  seed:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    profiles:
+      - seed
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: hypermarket
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      MONGO_URI: mongodb://mongo:27017/hypermarket
+    command: >
+      sh -c "node src/db/seed.js && node src/db/mongo-seed.js && node src/db/seed-demo-data.js"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - app-net
+
+volumes:
+  pgdata:
+  mongodata:
+
+networks:
+  app-net:
+    driver: bridge

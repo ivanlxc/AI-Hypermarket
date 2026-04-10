@@ -5,7 +5,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-DEFAULT_EMBEDDING_MODEL_DIR = str((Path(__file__).resolve().parents[2] / "models" / "bge-m3"))
+try:
+    DEFAULT_EMBEDDING_MODEL_DIR = str((Path(__file__).resolve().parents[2] / "models" / "bge-m3"))
+except IndexError:
+    DEFAULT_EMBEDDING_MODEL_DIR = "/app/models/bge-m3"
 EMBEDDING_MODEL_DIR = os.getenv("EMBEDDING_MODEL_DIR", DEFAULT_EMBEDDING_MODEL_DIR)
 
 app = FastAPI(title="BAAI BGE-m3 Embedding Service", version="1.0.0")
