@@ -1,0 +1,15 @@
+node_modules
+frontend/node_modules
+backend/node_modules
+.env
+backend/.env
+frontend/.env
+models/
+.venv
+*.log
+.git
+.claude
+__tests__
+docs
+*.md
+!backend/ml-services/README.md
