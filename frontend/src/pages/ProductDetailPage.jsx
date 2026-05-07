@@ -4,6 +4,7 @@ import { productsAPI, recommendationsAPI, listsAPI } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/common/ProductCard';
+import StockBadge from '../components/common/StockBadge';
 
 const s = {
   container: { maxWidth: 1100, margin: '2rem auto', padding: '0 2rem' },
@@ -117,17 +118,23 @@ export default function ProductDetailPage() {
 
           <p style={{ color: '#555', lineHeight: 1.6, marginBottom: '1.2rem' }}>{product.description}</p>
 
-          <div style={s.qtyRow}>
-            <button style={s.qtyBtn} onClick={() => setQty(q => Math.max(1, q - 1))}>−</button>
-            <span style={s.qtyVal}>{qty}</span>
-            <button style={s.qtyBtn} onClick={() => setQty(q => Math.min(product.stock, q + 1))}>+</button>
-            <span style={{ color: '#888', fontSize: '0.85rem' }}>{product.stock} in stock</span>
+          <div style={{ marginBottom: '1rem' }}>
+            <StockBadge stock={product.stock} lowStockThreshold={product.lowStockThreshold || 10} />
           </div>
 
-          <button style={s.addBtn} onClick={handleAddToCart}
-            onMouseEnter={e => (e.target.style.background = '#1565c0')}
-            onMouseLeave={e => (e.target.style.background = '#1976d2')}>
-            {added ? '✅ Added to Cart!' : '🛒 Add to Cart'}
+          <div style={s.qtyRow}>
+            <button style={s.qtyBtn} disabled={product.stock <= 0} onClick={() => setQty(q => Math.max(1, q - 1))}>−</button>
+            <span style={s.qtyVal}>{qty}</span>
+            <button style={s.qtyBtn} disabled={product.stock <= 0} onClick={() => setQty(q => Math.min(product.stock || 1, q + 1))}>+</button>
+          </div>
+
+          <button
+            style={{ ...s.addBtn, ...(product.stock <= 0 ? { background: '#bdbdbd', cursor: 'not-allowed' } : {}) }}
+            disabled={product.stock <= 0}
+            onClick={handleAddToCart}
+            onMouseEnter={e => { if (product.stock > 0) e.target.style.background = '#1565c0'; }}
+            onMouseLeave={e => { if (product.stock > 0) e.target.style.background = '#1976d2'; }}>
+            {product.stock <= 0 ? '✕ Out of Stock' : (added ? '✅ Added to Cart!' : '🛒 Add to Cart')}
           </button>
 
           {user && (

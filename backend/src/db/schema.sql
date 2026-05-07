@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS order_items CASCADE;
 DROP TABLE IF EXISTS orders CASCADE;
 DROP TABLE IF EXISTS cart_items CASCADE;
 DROP TABLE IF EXISTS carts CASCADE;
+DROP TABLE IF EXISTS inventory CASCADE;
 DROP TABLE IF EXISTS user_addresses CASCADE;
 DROP TABLE IF EXISTS promotions CASCADE;
 DROP TABLE IF EXISTS festivals CASCADE;
@@ -123,3 +124,16 @@ CREATE TABLE promotions (
   min_order   DECIMAL(10,2) DEFAULT 0,
   active      BOOLEAN DEFAULT true
 );
+
+-- Inventory (PG side of truth for stock + reservations)
+-- product_id references products living in MongoDB; we don't FK across DBs.
+CREATE TABLE inventory (
+  product_id          VARCHAR(50) PRIMARY KEY,
+  stock               INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  reserved            INTEGER NOT NULL DEFAULT 0 CHECK (reserved >= 0),
+  low_stock_threshold INTEGER NOT NULL DEFAULT 10,
+  updated_at          TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX inventory_low_stock_idx ON inventory ((stock - reserved))
+  WHERE stock - reserved < 10;

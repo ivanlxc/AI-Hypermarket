@@ -10,9 +10,14 @@
     "seed:mongo": "node src/db/mongo-seed.js",
     "seed:all": "node src/db/seed.js && node src/db/mongo-seed.js",
     "seed:demo": "node src/db/seed-demo-data.js",
-    "test": "jest --verbose"
+    "seed:products": "node src/db/seed-products-5k.js",
+    "seed:synthetic": "node src/db/seed-synthetic-behavior.js",
+    "test": "jest --verbose",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
+    "axios": "^1.16.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
@@ -24,7 +29,9 @@
     "uuid": "^9.0.0"
   },
   "devDependencies": {
+    "@faker-js/faker": "^8.4.1",
     "jest": "^30.3.0",
-    "nodemon": "^3.0.2"
+    "nodemon": "^3.0.2",
+    "supertest": "^7.2.2"
   }
 }

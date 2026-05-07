@@ -181,8 +181,15 @@ cd ../frontend && npm install
 
 ```bash
 cd backend
-npm run seed:all          # PostgreSQL schema/data + MongoDB products
+npm run seed:all              # PostgreSQL schema/data + MongoDB products
+npm run seed:products         # 5,000+ products from Open Food Facts (Phase 1)
+npm run seed:synthetic        # 500 users + 8,000 orders + 12,500 activity events
 ```
+
+The `seed:products` command pulls real grocery data from the Open Food Facts public API
+and falls back to synthetic generation for any category that returns insufficient results.
+Pass `--limit=N` to control products-per-category (default 400) or `--reset` to clear
+existing products first.
 
 ### 4. Run
 
